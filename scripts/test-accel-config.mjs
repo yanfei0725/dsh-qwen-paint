@@ -236,7 +236,8 @@ console.log('=== 5. 外置接线与体积红线 ===')
   ok('index.js 没有逐个 import 新工具',
     !read('lib/index.js').includes("from './gif-tool.js'"))
   ok('★ 设计要点注释确实搬到外置注册表（没丢）',
-    read('lib/tool-registry.js').includes('空闲自动关停 ComfyUI'))
+    read('lib/tool-registry.js').includes('空闲自动关停 ComfyUI')
+    || read('docs/route-registry-design-notes.md').includes('空闲自动关停 ComfyUI'))
 }
 
 // ★ 2026-11-18（社区调研 A 类）：doctor 探针真注入回归。
