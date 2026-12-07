@@ -174,6 +174,8 @@ const SUITES = [
   { file: '_tool_contract_test.mjs', note: '工具契约' },
   { file: 'test-tool-parameters.mjs', note: '工具 parameters 宿主同款投影校验：全部外置工具必须有可无损 JSON 快照的 parameters（Don-0017 整轮 run 失败根因）' },
   { file: 'test-setup-first-run-gate.mjs', note: '首次安装门禁（issue #3）：预检 allOk 只供 --check，下载后 modelsReady/extrasOk 分开重算 + 磁盘权威复核，首次装完能进第③步' },
+  { file: 'test-combo-options.mjs', note: 'COMBO 四代格式兼容（issue #4）：nodeFileList / listComfyModels / weightFilesFromObjectInfo 同口径，0.46+ spec[1].options 不再静默失明' },
+  { file: 'test-upscale-alpha.mjs', note: '放大保 alpha（issue #4 补充观察）：PNG/WebP 头部检测 + 纯色底合成/贴回 argv + ffmpeg 缺失诚实降级契约' },
   { file: '_step4_dry_test.mjs', note: '4 步干跑' },
   { file: '_client_scope_test.mjs', note: '面板作用域无未声明标识符（token 流引擎）' },
   { file: 'test-js-lexer.mjs', note: '零依赖 JS 词法分析器（四类隔离/模板插值根/运算符排除）' },
