@@ -36,7 +36,10 @@ const caps = { level: 'full', probeFailed: false, gpu: { vramGB: gb },
 const plan = I.resolvePlan(cfg, caps)
 console.log('residency   :', JSON.stringify(plan.residency))
 
-const ok = vram.includes('--highvram') && plan.residency.on === true
-console.log(ok ? '✅ 启动会带上 --highvram，且面板说法一致' : '❌ 不一致 —— 别启动，先修')
+// 小显存卡（<16 GB）正确行为是「不加 highvram 且面板不承诺驻留」，不是失败。
+// 测试验证两条决策一致，而不是把「必须有 highvram」写死成唯一正确答案。
+const wantHigh = gb >= 16
+const ok = vram.includes('--highvram') === wantHigh && plan.residency.on === wantHigh
+console.log(ok ? `✅ 启动参数与面板说法一致（${gb} GB 档：${wantHigh ? '驻留' : '不驻留'}）` : '❌ 不一致 —— 别启动，先修')
 console.log(ok ? '结果：通过' : '结果：失败')
 process.exit(ok ? 0 : 1)
