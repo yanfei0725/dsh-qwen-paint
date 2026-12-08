@@ -25,6 +25,30 @@ ok('PNG colorType 6 (RGBA) → true', imageHasAlpha(png(6)) === true)
 ok('PNG colorType 4 (Gray+Alpha) → true', imageHasAlpha(png(4)) === true)
 ok('PNG colorType 2 (RGB) → false', imageHasAlpha(png(2)) === false)
 ok('PNG colorType 0 (Gray) → false', imageHasAlpha(png(0)) === false)
+// issue #5：调色板 PNG 靠 tRNS 块表达透明，按 chunk 结构找，不用裸 includes 防误判
+const crcTable = new Int32Array(256)
+for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1); crcTable[n] = c }
+const chunk = (t, d) => {
+  const l = Buffer.alloc(4); l.writeUInt32BE(d.length)
+  const tt = Buffer.from(t, 'ascii'); let c = -1
+  for (const x of Buffer.concat([tt, d])) c = crcTable[(c ^ x) & 255] ^ (c >>> 8)
+  const crc = Buffer.alloc(4); crc.writeUInt32BE((c ^ -1) >>> 0)
+  return Buffer.concat([l, tt, d, crc])
+}
+const palettePng = (withTrns) => {
+  const ih = Buffer.alloc(13); ih[8] = 8; ih[9] = 3
+  const parts = [Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ih), chunk('PLTE', Buffer.from([255, 0, 0, 0, 255, 0]))]
+  if (withTrns) parts.push(chunk('tRNS', Buffer.from([255, 0])))
+  parts.push(chunk('IEND', Buffer.alloc(0)))
+  return Buffer.concat(parts)
+}
+ok('PNG colorType 3 + tRNS 块 → true（issue #5 盲区）', imageHasAlpha(palettePng(true)) === true)
+ok('PNG colorType 3 无 tRNS → false', imageHasAlpha(palettePng(false)) === false)
+ok('像素数据里裸 tRNS 字节串不误判（按 chunk 结构）', (() => {
+  const b = palettePng(false)
+  const fake = Buffer.concat([b.subarray(0, b.length - 12), chunk('IDAT', Buffer.from('xx tRNS yy')), b.subarray(b.length - 12)])
+  return imageHasAlpha(fake) === false
+})())
 const webp = (fmt, at, flag) => {
   const b = Buffer.alloc(30); b.write('RIFF', 0, 'ascii'); b.write('WEBP', 8, 'ascii')
   b.write(fmt, 12, 'ascii'); b[at] = flag; return b
@@ -42,7 +66,7 @@ const flat = buildUpscaleFlattenArgs('in.png', 'flat.png')
 ok('以 ffmpeg 开头且 -y 覆盖', flat[0] === 'ffmpeg' && flat.includes('-y'))
 ok('color 源存在，可指定底色', has(flat.join(' '), 'color=c=white:s=16x16'))
 ok('自定义底色生效', has(buildUpscaleFlattenArgs('in.png', 'flat.png', 'black').join(' '), 'color=c=black'))
-ok('scale2ref 自动对齐尺寸（不写死宽高）', has(flat.join(' '), 'scale2ref=bg[b][f]'))
+ok('scale=rw:rh 自动对齐尺寸（issue #5：scale2ref=bg 是错的）', has(flat.join(' '), 'scale=rw:rh[b]') && !has(flat.join(' '), 'scale2ref'))
 ok('overlay 把前景叠到纯色底', has(flat.join(' '), 'overlay=0:0:format=auto[v]'))
 ok('输出 PNG 且目标路径在末尾', flat[flat.length - 1] === 'flat.png' && has(flat.join(' '), '-c:v png'))
 
@@ -52,7 +76,7 @@ const re = buildUpscaleAlphaArgs('orig.png', 'up.png', 'out.png')
 const reText = re.join(' ')
 ok('两个输入：放大结果 + 原图', has(reText, 'up.png') && has(reText, 'orig.png'))
 ok('alphaextract 从原图取 alpha', has(reText, 'alphaextract[a0]'))
-ok('scale2ref 按放大结果尺寸缩放 alpha', has(reText, 'scale2ref=flags=neighbor[a1][v0]'))
+ok('scale=rw:rh 按放大结果尺寸缩放 alpha（消 scale2ref 废弃警告）', has(reText, 'scale=rw:rh:flags=neighbor[a1]') && !has(reText, 'scale2ref'))
 ok('alphamerge 贴回而非相乘（无 premultiply 暗边）', has(reText, '[v][a]alphamerge[out]'))
 ok('没有 colorkey / multiply 之类会改 RGB 的滤镜',
   !has(reText, 'colorkey') && !has(reText, 'multiply') && !has(reText, 'geq'))
@@ -68,6 +92,9 @@ const block = src.slice(start, end)
 ok('透明检测读的是用户传入的原图', has(block, 'imageHasAlpha(await fsp.readFile(image))'))
 ok('合成在 try 内，ffmpeg 缺失不会抛出中断', has(block, "try {\n    if (imageHasAlpha") && has(block, "catch (error) {\n    log('warn', `透明合成不可用"))
 ok('降级时 refPath 回退原图、alphaSrc 清空', has(block, 'refPath = image; alphaSrc = null'))
+ok('issue #5：合成降级标记 alphaDropped（不再静默报成功）',
+  has(block, 'let alphaDropped = false') && has(block, 'alphaDropped = true')
+  && has(block, 'alphaDropped: true, warning:') && has(block, 'alpha 会丢失'))
 ok('VOSR2 / RealESRGAN 两条分支都改用 refPath 上传',
   (block.split('uploadReference(cfg, refPath, signal)').length - 1) === 2)
 ok('贴回 alpha 在 try 内，失败只告警不覆盖', has(block, "try {\n        const tmp = `${p}.dshalpha.png`") && has(block, '贴回 alpha 失败，保留不透明结果'))
