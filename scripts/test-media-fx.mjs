@@ -55,9 +55,11 @@ console.log('=== 1. 音频后处理 argv 构建（纯函数）===')
 console.log('=== 2. 抠图 / 声源分离 argv（纯函数）===')
 {
   const cmd = buildCutoutArgs('in.png', 'out.png', { key_color: 'green', similarity: 0.3, mask: '/abs/m.png' })
-  const vf = cmd[cmd.indexOf('-vf') + 1]
-  ok('绿幕用 chromakey', vf.includes('chromakey=green:0.3'))
-  ok('有蒙版时叠 alphamerge', vf.includes('alphamerge=inputs=2'))
+  const chain = cmd.join(' ')
+  ok('绿幕用 chromakey', chain.includes('chromakey=green:0.3'))
+  // issue #6：alphamerge=inputs=2 不存在，带 mask 改 -filter_complex 取键控 α × 蒙版交集
+  ok('有蒙版走 -filter_complex 且取交集', chain.includes('-filter_complex') && chain.includes('blend=all_mode=multiply') && chain.includes('alphamerge[out]'))
+  ok('不再用不存在的 alphamerge=inputs', !chain.includes('inputs='))
   ok('有蒙版时多一个 -i 输入', cmd.filter((x) => x === '-i').length === 2)
   ok('白幕用 colorkey', buildCutoutArgs('a', 'b', { key_color: 'white' })[0]
     && buildCutoutArgs('a', 'b', { key_color: 'white' }).join(' ').includes('colorkey=white'))
