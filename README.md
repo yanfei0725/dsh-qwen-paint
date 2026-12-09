@@ -1,6 +1,6 @@
 # dsh-qwen-paint · (绘图)千问（优化版）
 
-DSH 插件 / DeepSeek Harness：视频 / 生图 / TTS / PPT 全能 · 本机运行（QQ 交流群 454707710）。 BSL 1.1（BUSL-1.1，非 OSI 开源许可； 0.32.1 及更早仍 MIT、不追溯），2030-11-15 转 Apache-2.0。 ★ 1.2.9：修复透明素材放大静默丢 alpha（issue #5：scale2ref=bg 语法错 + catch 吞错，改 scale=rw:rh 并回报 alphaDropped、补调色板 tRNS 检测）； 修复 cutout_image 带蒙版必失败（issue #6：alphamerge=inputs=2 不存在，改 -filter_complex 取键控 α×蒙版交集）； 新增真机 ffmpeg 回归； 144 套回归全绿。 ★ 1.2.8：修复 ComfyUI 0.46.0 COMBO schema 变更致 upscale_image 报「没找到模型」及 UNET/LoRA/ControlNet 自动挑选静默失明（issue #4）； 放大透明素材先合成纯色底再贴回原 alpha，ffmpeg 缺失诚实降级； 143 套回归全绿。 ★ 1.2.7：修复首次安装下载校验全过后第③步门禁仍卡死（issue #3）； CI 跨平台门禁改造（环境不具备明确跳过、路径围栏真修、假安装夹具按平台选）； 141 套回归全绿。 ★ 1.2.6：画质两档预设真正接进生成链+面板可选； 修复 query_history/doctor/run_dag 缺 parameters 致整轮 run 失败； 140 套回归全绿。 ★ 1.2.5：34 笔提交质量收口——修复 5 个真缺陷（后台启动日志重定向失效/ASR 死文案/TTS 取消原因被吞/attention 节点号撞车/A 卡 SageAttention 门+GGUF loader 按后缀）； 全量回归 118→135 套、新增 17 套行为护栏全走「存在→登记→注入咬合」； index.js 减重约 40KB（余量升至 76KB），多批端点 handler 外置工厂； 不改生成链契约与工具名。 ★ 1.2.4：双独立审计（main + DSH 背靠背）后落地——修复注释外置误吞 schema-defaults 的 4 个 DEFAULTS 字段（真机默认值丢失，测试曾被假值兜底蒙蔽）的真回归并补根因护栏； 新增视频裁剪/ProRes 导出/社区能力发现三工具并接入面板可点； 删 5 个零引用死执行器； local-portrait 路径围栏 realpath 复验、Windows VRAM 探针参数化。 全量 118 套回归全绿； 不改生成链契约与工具名。 ★ 1.2.3：修复三件真 Bug——宿主升级工具契约后面板 404 大面积报错（extras 整组未注册的真根因：缺 render 自动兜底 + 契约锁，真机验证全 200）、ComfyUI 启动识别 46 秒蒸发（常量漂移）、音色样本重启全丢（index.json 写了从不读回，启动读回 + 逐条校验）； GSV.CPP 外接 TTS 全链路打通——backend=gsv_cpp 直调本机 9880 服务（A 卡 Vulkan 实测全句 2.95 秒 ≈23× 实时速率、221 字长文 4.23 秒； 参考音频+转写必填、面板下拉可选、音色样本登记带参考转写、服务挂死 abort 收口）； 多音色对话链第一步（本机已装 RoleBank/DialogueInference 节点实锤，buildDialogueWorkflow 纯函数就绪）； slim-comments 修复 $ 替换模式陷阱并把设计注释外置，体积余量回升至 25KB+； 不改生成链契约与工具名，全量 114 套回归全绿。 ★ 1.2.1：许可仍为 BSL 1.1（BUSL-1.1），本版是质量与可诊断性收口补丁——历史库搜索升级 SQLite FTS5 全文索引（1 万条实测 0.023ms vs LIKE 1.012ms，约 44×； 短词自动回落 / 旧库自动回填 / 查询注入防护）、doctor 8 项自诊断补齐 4 项真探针（未验证一律标未检测、不谎报 pass）、OOM 建议跟上 ComfyUI v0.37 动态显存与社区 8G 抄作业档、构建期作用域检查升级为零依赖 JS 词法分析器； 不改生成链契约与工具名，全量 114 套回归全绿。 ★ 1.2.0：UI 全折叠 + 双拖拽上传、人物替换（Rust 纯 CPU 底座 + 身份节点发现 / 缺件降级引导）、PPT 讲解图片真写进 OOXML； 不捆绑模型、不谎称换脸。 ★ 0.33.0 起许可改为 BSL 1.1（BUSL-1.1，非 OSI 开源许可）：除托管/代管服务与直接竞品捆绑两类「竞争性使用」外免费生产使用，2030-11-15 转 Apache-2.0； 0.32.1 及更早仍 MIT、不追溯。 ★ 1.1.2：全量审计整改——安全围栏与出站守卫收口（矢量化端点补本机围栏、ASR 端点回环校验、路径防链接越界复验），长任务超时透传、队列生命周期加固，媒体路由流式化＋Range 拖动，探测结果缓存提速分镜合成； API 与工具名零变更。 ★ 1.1.0：全面提速——内置 resvg 光栅 7.02× / 静态帧去重+VFR 合成 6.58× / 分镜缓存 34.2× / 草稿档 2.10×，TE-Speed 生图链真机 −17.3%，编码择优纠错（x264 排 AMF 前）、BGM 三缓存、Qwen3-TTS attention 可选 + 低延迟分块； 未实测的一律不吹倍率。 ★ 1.0.0：选模型「假成功」根治（拒绝时如实回未生效 + 原因，不再无条件报已选）、优化面板与素材库白条同源修复（持久化缓存 + 占位 + 错误态）、历史筛选分页与重复请求收口、所有写参数拒绝统一 choiceResult。 ★ 0.35.0：口语入口别名（「风格卡」「批量出图」…）解析成真实工具、参考图色调取样写进提示词、建议时间轴 / 资源需求声明 / 数据流摘要 / 「刚才那张」产出短引用全部接进主链路。 ★ 0.34.0：SageAttention / Comfy-WaveSpeed 并入加速链并按真实 /object_info 探测、卡片常驻显示； GPT-SoVITS v5 / IndexTTS2 可选 TTS、拖音频零样本克隆、ACE-Step 1.5 / YuE2 音乐 BGM、手动超分、Worker 热温冷保活。 0.33.0 新增媒体格式转换（图片 JPG/PNG/WebP、视频 MP4/MKV/MOV/WebM、音频 MP3/AAC/WAV/FLAC，生成物可指定输出格式、动图转视频、自有素材转换，Agent 可直接调用 convert_media）与加速链全景（生图/视频缓存后端 + TTS 加速 + 显存预算 + 配置裁决 + 结构化日志，只列探测到的、未实测不写倍率）、本机能力功能区内嵌进 Comfy 控制面板（展开页恒在悬浮球正上方、边框对齐 DSH 右边框、四事件点按兜底）、GIF 转换 / 运行期自诊断 / 优先级任务队列 / 单图迭代优化 / 自适应 DAG 编排 / 生成历史可删改与冷热分离等本机工具与端点； 0.32.1 两轮审计加固：ASR 音频路径围栏（只认出图目录内文件）、按包名安装也能执行引导脚本、草图台四事件点按、错误响应消毒收口； 视频链清单化 + 生图/TTS 契约对账（改图自动报差异）； 生图/视频/混合三模式界面各不同； 批量出图带幂等保护（重试不重出）； Qwen3-TTS 语音克隆与可接 ASR 自动字幕； 本机实测秒数； 会话级模型驻留、显存建议、参数来源表、预设绑定、加载器盘点等本机端点。 文生视频 / 图生视频（Wan 2.2 / XT-5B）与图→音→视频混合、导入音频直接合进成片（音轨合成），文生图与 1–16 张参考图编辑、圈选重绘（羽化 / 边缘融合 / 外扩 / 反选 / 重绘强度可调）/ 元素移除 / 四向扩图 / 高清放大，Qwen3-TTS 语音合成（独立 generate_speech，参考音频可复刻音色），模型无关角色参考； GSV.CPP 外接引擎可选（backend=gsv_cpp 直调本机 9880 服务，A 卡 Vulkan 实测 ≈23× 实时速率）； PPT 生成（make_pptx：纯 JS 零依赖零 GPU，大纲级 PPTX 草稿，生成的讲解图片可真写进 PPTX，永远可执行无降级）； 草图台手绘参考； 生成记录可检索（菜单最上面「历史」，SQLite 索引、软删除不动磁盘文件）。 CPU 也能跑：自动识别 AVX2 / AVX512 / AVX512-BF16 指令集并给五档加速（含 --cpu 强制纯 CPU）、按物理核钉线程，任务结束可选自动卸载模型内存； 安装入口是常驻的图形化引导面板。 对外提供脱敏状态快照与端点目录供外部集成。 提供可选、默认关闭的模型自动下载包：视频模型 --video-models、核显档位 --igpu-download、生图主模型 --tier，按服务器权威 size + sha256 双校验； 音频权重不自动下载，缺件给明确清单。 经本机 ComfyUI 调用，数据仅走 127.0.0.1 回环（联网参考图检索默认拒绝、须逐次同意），无需 API 密钥、零调用费用。 Windows / Linux，NVIDIA / Intel Arc / AMD / 核显共享内存，含 8 GB 低内存档位。
+DSH 插件 / DeepSeek Harness：视频 / 生图 / TTS / PPT 全能 · 本机运行（QQ 交流群 454707710）。 BSL 1.1（BUSL-1.1，非 OSI 开源许可； 0.32.1 及更早仍 MIT、不追溯），2030-11-15 转 Apache-2.0。 ★ 1.2.10：修复 1.2.9 的透明放大修复本身没接通（issue #7）：合成底与贴回 alpha 把 build*Args 返回的整条 argv 塞给 execFile，实际命令成了 ffmpeg ffmpeg ...，第二个被当输出文件名必失败、又静默降级回不透明； 改为统一走 runArgv 按 argv[0] 拆开传； 同时修正 timeoutMs 是 execFile 无效键（等于完全没有超时）改为 timeout 并加 maxBuffer，ffmpeg 卡死不再挂住； upscale_image 的渲染补出 warning，降级在界面上可见； 新增调用约定回归（静态护栏禁回退 + 真机同款调用跑 flatten）； 145 套回归全绿。 ★ 1.2.9：修复透明素材放大静默丢 alpha（issue #5：scale2ref=bg 语法错 + catch 吞错，改 scale=rw:rh 并回报 alphaDropped、补调色板 tRNS 检测）； 修复 cutout_image 带蒙版必失败（issue #6：alphamerge=inputs=2 不存在，改 -filter_complex 取键控 α×蒙版交集）； 新增真机 ffmpeg 回归； 144 套回归全绿。 ★ 1.2.8：修复 ComfyUI 0.46.0 COMBO schema 变更致 upscale_image 报「没找到模型」及 UNET/LoRA/ControlNet 自动挑选静默失明（issue #4）； 放大透明素材先合成纯色底再贴回原 alpha，ffmpeg 缺失诚实降级； 143 套回归全绿。 ★ 1.2.7：修复首次安装下载校验全过后第③步门禁仍卡死（issue #3）； CI 跨平台门禁改造（环境不具备明确跳过、路径围栏真修、假安装夹具按平台选）； 141 套回归全绿。 ★ 1.2.6：画质两档预设真正接进生成链+面板可选； 修复 query_history/doctor/run_dag 缺 parameters 致整轮 run 失败； 140 套回归全绿。 ★ 1.2.5：34 笔提交质量收口——修复 5 个真缺陷（后台启动日志重定向失效/ASR 死文案/TTS 取消原因被吞/attention 节点号撞车/A 卡 SageAttention 门+GGUF loader 按后缀）； 全量回归 118→135 套、新增 17 套行为护栏全走「存在→登记→注入咬合」； index.js 减重约 40KB（余量升至 76KB），多批端点 handler 外置工厂； 不改生成链契约与工具名。 ★ 1.2.4：双独立审计（main + DSH 背靠背）后落地——修复注释外置误吞 schema-defaults 的 4 个 DEFAULTS 字段（真机默认值丢失，测试曾被假值兜底蒙蔽）的真回归并补根因护栏； 新增视频裁剪/ProRes 导出/社区能力发现三工具并接入面板可点； 删 5 个零引用死执行器； local-portrait 路径围栏 realpath 复验、Windows VRAM 探针参数化。 全量 118 套回归全绿； 不改生成链契约与工具名。 ★ 1.2.3：修复三件真 Bug——宿主升级工具契约后面板 404 大面积报错（extras 整组未注册的真根因：缺 render 自动兜底 + 契约锁，真机验证全 200）、ComfyUI 启动识别 46 秒蒸发（常量漂移）、音色样本重启全丢（index.json 写了从不读回，启动读回 + 逐条校验）； GSV.CPP 外接 TTS 全链路打通——backend=gsv_cpp 直调本机 9880 服务（A 卡 Vulkan 实测全句 2.95 秒 ≈23× 实时速率、221 字长文 4.23 秒； 参考音频+转写必填、面板下拉可选、音色样本登记带参考转写、服务挂死 abort 收口）； 多音色对话链第一步（本机已装 RoleBank/DialogueInference 节点实锤，buildDialogueWorkflow 纯函数就绪）； slim-comments 修复 $ 替换模式陷阱并把设计注释外置，体积余量回升至 25KB+； 不改生成链契约与工具名，全量 114 套回归全绿。 ★ 1.2.1：许可仍为 BSL 1.1（BUSL-1.1），本版是质量与可诊断性收口补丁——历史库搜索升级 SQLite FTS5 全文索引（1 万条实测 0.023ms vs LIKE 1.012ms，约 44×； 短词自动回落 / 旧库自动回填 / 查询注入防护）、doctor 8 项自诊断补齐 4 项真探针（未验证一律标未检测、不谎报 pass）、OOM 建议跟上 ComfyUI v0.37 动态显存与社区 8G 抄作业档、构建期作用域检查升级为零依赖 JS 词法分析器； 不改生成链契约与工具名，全量 114 套回归全绿。 ★ 1.2.0：UI 全折叠 + 双拖拽上传、人物替换（Rust 纯 CPU 底座 + 身份节点发现 / 缺件降级引导）、PPT 讲解图片真写进 OOXML； 不捆绑模型、不谎称换脸。 ★ 0.33.0 起许可改为 BSL 1.1（BUSL-1.1，非 OSI 开源许可）：除托管/代管服务与直接竞品捆绑两类「竞争性使用」外免费生产使用，2030-11-15 转 Apache-2.0； 0.32.1 及更早仍 MIT、不追溯。 ★ 1.1.2：全量审计整改——安全围栏与出站守卫收口（矢量化端点补本机围栏、ASR 端点回环校验、路径防链接越界复验），长任务超时透传、队列生命周期加固，媒体路由流式化＋Range 拖动，探测结果缓存提速分镜合成； API 与工具名零变更。 ★ 1.1.0：全面提速——内置 resvg 光栅 7.02× / 静态帧去重+VFR 合成 6.58× / 分镜缓存 34.2× / 草稿档 2.10×，TE-Speed 生图链真机 −17.3%，编码择优纠错（x264 排 AMF 前）、BGM 三缓存、Qwen3-TTS attention 可选 + 低延迟分块； 未实测的一律不吹倍率。 ★ 1.0.0：选模型「假成功」根治（拒绝时如实回未生效 + 原因，不再无条件报已选）、优化面板与素材库白条同源修复（持久化缓存 + 占位 + 错误态）、历史筛选分页与重复请求收口、所有写参数拒绝统一 choiceResult。 ★ 0.35.0：口语入口别名（「风格卡」「批量出图」…）解析成真实工具、参考图色调取样写进提示词、建议时间轴 / 资源需求声明 / 数据流摘要 / 「刚才那张」产出短引用全部接进主链路。 ★ 0.34.0：SageAttention / Comfy-WaveSpeed 并入加速链并按真实 /object_info 探测、卡片常驻显示； GPT-SoVITS v5 / IndexTTS2 可选 TTS、拖音频零样本克隆、ACE-Step 1.5 / YuE2 音乐 BGM、手动超分、Worker 热温冷保活。 0.33.0 新增媒体格式转换（图片 JPG/PNG/WebP、视频 MP4/MKV/MOV/WebM、音频 MP3/AAC/WAV/FLAC，生成物可指定输出格式、动图转视频、自有素材转换，Agent 可直接调用 convert_media）与加速链全景（生图/视频缓存后端 + TTS 加速 + 显存预算 + 配置裁决 + 结构化日志，只列探测到的、未实测不写倍率）、本机能力功能区内嵌进 Comfy 控制面板（展开页恒在悬浮球正上方、边框对齐 DSH 右边框、四事件点按兜底）、GIF 转换 / 运行期自诊断 / 优先级任务队列 / 单图迭代优化 / 自适应 DAG 编排 / 生成历史可删改与冷热分离等本机工具与端点； 0.32.1 两轮审计加固：ASR 音频路径围栏（只认出图目录内文件）、按包名安装也能执行引导脚本、草图台四事件点按、错误响应消毒收口； 视频链清单化 + 生图/TTS 契约对账（改图自动报差异）； 生图/视频/混合三模式界面各不同； 批量出图带幂等保护（重试不重出）； Qwen3-TTS 语音克隆与可接 ASR 自动字幕； 本机实测秒数； 会话级模型驻留、显存建议、参数来源表、预设绑定、加载器盘点等本机端点。 文生视频 / 图生视频（Wan 2.2 / XT-5B）与图→音→视频混合、导入音频直接合进成片（音轨合成），文生图与 1–16 张参考图编辑、圈选重绘（羽化 / 边缘融合 / 外扩 / 反选 / 重绘强度可调）/ 元素移除 / 四向扩图 / 高清放大，Qwen3-TTS 语音合成（独立 generate_speech，参考音频可复刻音色），模型无关角色参考； GSV.CPP 外接引擎可选（backend=gsv_cpp 直调本机 9880 服务，A 卡 Vulkan 实测 ≈23× 实时速率）； PPT 生成（make_pptx：纯 JS 零依赖零 GPU，大纲级 PPTX 草稿，生成的讲解图片可真写进 PPTX，永远可执行无降级）； 草图台手绘参考； 生成记录可检索（菜单最上面「历史」，SQLite 索引、软删除不动磁盘文件）。 CPU 也能跑：自动识别 AVX2 / AVX512 / AVX512-BF16 指令集并给五档加速（含 --cpu 强制纯 CPU）、按物理核钉线程，任务结束可选自动卸载模型内存； 安装入口是常驻的图形化引导面板。 对外提供脱敏状态快照与端点目录供外部集成。 提供可选、默认关闭的模型自动下载包：视频模型 --video-models、核显档位 --igpu-download、生图主模型 --tier，按服务器权威 size + sha256 双校验； 音频权重不自动下载，缺件给明确清单。 经本机 ComfyUI 调用，数据仅走 127.0.0.1 回环（联网参考图检索默认拒绝、须逐次同意），无需 API 密钥、零调用费用。 Windows / Linux，NVIDIA / Intel Arc / AMD / 核显共享内存，含 8 GB 低内存档位。
 
 ## Features
 
@@ -37,7 +37,7 @@ DSH 插件 / DeepSeek Harness：视频 / 生图 / TTS / PPT 全能 · 本机运�
 dsh plugin --profile desktop add link:<本插件目录的绝对路径>
 ```
 
-> 使用 `desktop` profile 时须**先完全退出 DSH**。本包在 npm 的包名为 `dsh-qwen-paint`（仓库当前 `1.2.9`），可直接 `dsh plugin add dsh-qwen-paint` 按包名安装；本地目录 / 本地包形式仅用于开发或试用未发布改动。完整步骤、profile 选择与排错见下文「安装」及 `INSTALL.md`。
+> 使用 `desktop` profile 时须**先完全退出 DSH**。本包在 npm 的包名为 `dsh-qwen-paint`（仓库当前 `1.2.10`），可直接 `dsh plugin add dsh-qwen-paint` 按包名安装；本地目录 / 本地包形式仅用于开发或试用未发布改动。完整步骤、profile 选择与排错见下文「安装」及 `INSTALL.md`。
 
 ## Usage
 
@@ -103,7 +103,7 @@ dsh plugin --profile desktop add link:<本插件目录的绝对路径>
 
 > **QQ 交流群**：`454707710`　｜　**反馈 / 提问 / 提需求**都走这里，issue 也欢迎：<https://github.com/yanfei0725/dsh-qwen-paint/issues>
 
-> **原作者**：@奇迹与你　｜　**优化版作者**：@yanfei0725　｜　**许可协议**：BSL 1.1（BUSL-1.1）　｜　**当前版本**：`1.2.9`　｜　仓库：<https://github.com/yanfei0725/dsh-qwen-paint>
+> **原作者**：@奇迹与你　｜　**优化版作者**：@yanfei0725　｜　**许可协议**：BSL 1.1（BUSL-1.1）　｜　**当前版本**：`1.2.10`　｜　仓库：<https://github.com/yanfei0725/dsh-qwen-paint>
 
 ---
 
@@ -191,6 +191,40 @@ VAE 优先复用解码节点已有的 `vae` 接线，`denoise` 只改本来就�
 刻意**不**把 `engines` 提到 `>=22.5`：那会把一批能正常出图的用户直接挡在门外，代价只是少一个可搜索的历史库。
 
 
+
+## 1.2.10 更新说明
+
+本版主线：**1.2.9 那个「保 alpha」的修复，在真实链路上根本没生效（issue #7）**。1.2.9 把滤镜链改对了（`scale=rw:rh`），也把失败从静默改成回报 `alphaDropped`，但调用点写的是 `execFileAsync('ffmpeg', buildUpscaleFlattenArgs(...))` —— 而 `build*Args` 返回的 argv **首元素本身就是可执行名**，于是实际命令成了 `ffmpeg ffmpeg ...`，第二个 `ffmpeg` 被当成输出文件名，flatten 必然失败（实测报 `Unable to choose an output format for 'ffmpeg'`），一路落进 catch 降级成不透明放大。1.2.9 的 16 项真机断言没抓到，因为测试自己写了 `spawnSync(argv[0], argv.slice(1))`：**测试的调用约定 ≠ 生产代码的调用约定**，错位被完美掩盖。这一版把调用约定收成一处，并补上能咬住它的护栏。未经本版真机复测的加速倍率一律沿用旧口径，不新增声明。
+
+### 许可证
+- 维持 **BSL 1.1**（`BUSL-1.1`，非 OSI 开源许可）：自 **0.33.0 起**生效，**Change Date 2030-11-15** 自动转 **Apache-2.0**。**0.32.1 及更早版本仍按 MIT 授权，永久、不可撤销、不追溯**。本版不改许可文本、不新增限制。
+
+### 新工具与端点
+- 不新增 Agent 工具名，端点契约零改动。`upscale_image` 参数名不变；返回结构继续带 1.2.9 引入的 `alphaDropped` / `warning`（只增不改）。本版唯一的行为变化是：透明素材放大**真的**会保留 alpha，而不是先失败再降级。
+
+### 加速链全景
+- 不改任何倍率结论。TE-Speed / Speedup / BlockCache / 前缀缓存 / resvg 光栅 / 去重 VFR / 分镜缓存承接前版；本版只动外部命令的调用方式（传参与超时），没有触碰运行时加速路径。
+
+### 工作流清单层
+- `chain-manifest` 与图结构指纹基准继续生效，默认路径逐字节不变。本版未改生成链构图；合成底 / 贴回 alpha 仍在 ComfyUI 之外，不写进工作流指纹。
+
+### 结构化运行日志
+- `event-log` 落盘 + 生成完成钩子口径不变。本版让降级**可见**：`upscale_image` 的 `render` 会把 `warning` 追加进返回文本（原来只写进日志、界面上只看到「已放大」），日志与界面两条路都能看到降级。
+
+### UI 与交互
+- 位置口径不变：功能区**内嵌** Comfy 控制面板（不新开浮层），展开页恒在悬浮球**正上方**、**边框对齐** DSH 右边框、小屏**不变形**，四事件点按 + `pointerdown` `preventDefault` 兜底。本版无布局改动，只在放大结果的文本里多一行 `⚠` 提示。
+
+### 媒体格式转换
+- 图片 JPG/PNG/WebP、视频 MP4/MKV/MOV/WebM、音频 MP3/AAC/WAV/FLAC 互转不变。本版修正的透明保全作用于 PNG/WebP 素材的放大前后处理，不碰格式矩阵与转换参数。
+
+### 联动护栏与回归
+- **调用约定收口（issue #7）**：`lib/media-fx.js` 新增 `runArgv(execFileAsync, argv, timeoutMs)`，按 `argv[0]` / `argv.slice(1)` 拆分调用，并把 `timeoutMs` 映射到 `execFile` 真正认的 `timeout`（原来传的 `timeoutMs` 是无效键，等于**完全没有超时保护**，ffmpeg 卡住就挂死），同时给 `maxBuffer` 8 MB。`runUpscaleFile` 两处（合成底 120s、贴回 alpha 180s）统一改走它。
+- **新增 `test-upscale-exec-argv.mjs`（24 项）**：锁三件事 —— ① argv 契约（首元素即可执行名，且整条 argv 里只有一个 `ffmpeg`）；② `runArgv` 用假 exec 记录真实传参，断言 `cmd === 'ffmpeg'`、`args[0] === '-hide_banner'`、`timeout` 生效、`timeoutMs` 不再出现；③ 静态护栏扫描 `lib/index.js`，禁止再出现 `execFileAsync('ffmpeg', build...` 与把 `timeoutMs` 传给 execFile。另含**反证断言**（错法在假 exec 下确实表现为 `args[0] === 'ffmpeg'`）与真机段（用生产同款 `runArgv` 真跑 flatten，无 ffmpeg 明确 SKIP）。
+- 全量 **145 套 / 全部项全绿**；发布元数据护栏同批校验。
+- 为守住体积红线，把 `lib/comfy-launch.js` 的启动诊断长注释外置到 `docs/comfy-launch-design-notes.md`（note-030），`lib/index.js` 188,523 B / 余量 **73,621 B**（红线 262,144 B）。当前 **150 个 `lib/*.js`** / 合计 **2,094,783 B**（按规范化 LF 字节计，与 git blob / CI checkout 同口径）。
+
+### 文档
+- `package.json`（description + meta.description）/ README 首段 / 两份 llms 首段 / `pyproject.toml` / `docs/index.html` / `给DSH安装的话.md` 全部同步到 1.2.10；`scripts/test-release-metadata.mjs` 的唯一真相源口径继续一处改、多处校验。
 
 ## 1.2.9 更新说明
 
