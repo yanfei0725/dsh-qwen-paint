@@ -2,6 +2,7 @@
 // 2026-10-09：需求方要求「重启一下，把工作流再优化」。启动前必须先确认
 //   --highvram 真的进了参数表 —— 上一轮它就是被静默吃掉的。
 import { __internal as I } from '../lib/index.js'
+import { resolveVramArgs } from '../lib/config.js'
 
 // CI 没有本机 GPU / ComfyUI；真机参数只能在有显卡的本机验证，不能把环境缺失当代码 bug。
 if (process.env.CI === 'true') {
@@ -18,16 +19,12 @@ const gpu = await I.detectGpuProfile(cfg, log, { skipOnline: true })
 console.log('vramGB      :', gpu.vramGB)
 console.log('vramSource  :', gpu.vramSource)
 
-// 复算 VRAM_ARGS 的同一套规则（保持与源码同步）
+// ★ 直接调生产 resolveVramArgs，不再在测试里复算同一套规则
+//   （复算版本即使生产改坏也会跟着绿 —— 这正是 issue #7 的翻车模式）
 const gb = Number(gpu.vramGB ?? 0)
-let vram = []
-if (Number.isFinite(gb) && gb > 0) {
-  if (gb >= 24) vram = ['--highvram']
-  // ★ 0.5（2026-10-09 二次修正）：1.5 GB 的保留会把 1408×1408 逼进换页。
-  //   这里必须与 lib/index.js 的 VRAM_ARGS 保持同步，否则测试就是在给旧值背书。
-  else if (gb >= 16) vram = ['--highvram', '--reserve-vram', '0.5']
-}
-console.log('VRAM_ARGS   :', JSON.stringify(vram))
+const vramPlan = resolveVramArgs({ mode: 'auto', vramGB: gb, isMac: false })
+const vram = vramPlan.args
+console.log('VRAM_ARGS   :', JSON.stringify(vram), '（', vramPlan.note, '）')
 
 // plan.residency 面板说法
 const caps = { level: 'full', probeFailed: false, gpu: { vramGB: gb },

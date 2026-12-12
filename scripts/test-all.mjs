@@ -178,6 +178,8 @@ const SUITES = [
   { file: 'test-upscale-alpha.mjs', note: '放大保 alpha（issue #4/#5）：PNG/WebP 头部检测 + 调色板 tRNS + scale=rw:rh 合成/贴回 argv + alphaDropped 非静默降级契约' },
   { file: 'test-ffmpeg-real.mjs', note: 'ffmpeg 滤镜链真机回归（issue #5/#6）：程序生成素材真跑 ffmpeg，验 exit=0 / rgba / 尺寸；flatten / 贴回 alpha / cutout 带蒙版三链；无 ffmpeg 明确 SKIP' },
   { file: 'test-upscale-exec-argv.mjs', note: '外部命令调用约定（issue #7）：argv 首元素即可执行名 + runArgv 拆开传 + timeout 映射（不再传无效 timeoutMs）+ 静态护栏禁回退 + 真机同款调用跑 flatten' },
+  { file: 'test-vlm-catalog.mjs', note: 'VLM 社区原版下载器（opt-in）：repo 锁死 hongruijia 原版、魔改版 SigLIP-HD 拒收、清单服务器权威 size+sha256、多源轮询、失败删除、只进不出' },
+  { file: 'test-vlm-probe.mjs', note: 'VLM 只读探测端点：社区原版就绪度 / 本机魔改版警示 / CLIPLoader 不可直载 / 本机围栏' },
   { file: '_step4_dry_test.mjs', note: '4 步干跑' },
   { file: '_client_scope_test.mjs', note: '面板作用域无未声明标识符（token 流引擎）' },
   { file: 'test-js-lexer.mjs', note: '零依赖 JS 词法分析器（四类隔离/模板插值根/运算符排除）' },

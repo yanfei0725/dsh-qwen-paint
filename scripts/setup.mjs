@@ -32,6 +32,13 @@
  *   node scripts/setup.mjs --igpu <id> --igpu-download
  *       · **只有显式加 --igpu-download 才会真下**推荐模型；默认绝不下载。
  *       · 下载后按服务器权威 size + sha256 双校验，不合格删除；--check 优先级最高。
+ *   node scripts/setup.mjs --vlm-download
+ *       · **只有显式加 --vlm-download 才会下 VLM**（Qwen3-VL-8B DPE v3 **社区原版**
+ *         hongruijia/Qwen3_VL_8B_Instruct_DPE_v3，约 17 GB / 4 分片）；默认绝不下载。
+ *       · 只指向社区原版仓库，**绝不指向本机魔改版 SigLIP-HD**。
+ *       · 清单走 HF tree API，size + sha256 以服务器权威值为准；多源轮询、断点续传、失败删除。
+ *       · 下到 models/LLM/Qwen3_VL_8B_Instruct_DPE_v3/。这是 transformers 完整目录，
+ *         不是 ComfyUI CLIPLoader 直接吃的单文件；插件只下载校验，不执行权重。
  *   ⚠ 型号清单里的秒数是社区/用户提供的其它模型数据，**不是本插件实测指标**，
  *     也**不可**与本插件的 speedTargetSec 直接比较；插件不做任何核显硬件实测。
  * ============================================================================
@@ -45,6 +52,7 @@ import { spawn, spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import readline from 'node:readline/promises'
 import { runVideoModelStep, targetDirOf } from './video-model-catalog.mjs'
+import { runVlmStep, VLM_TARGET_DIR, VLM_REPO_PAGE } from './vlm-catalog.mjs'
 import { runVulkanUpscaleStep } from './vulkan-upscale-catalog.mjs'
 import { runVectorizeStep } from './vectorize-catalog.mjs'
 // ★ 2026-11-13：用户可选的核显型号档案（纯数据，不联网、不探测、不下载）。
@@ -1104,6 +1112,7 @@ if (CHECK_ONLY) {
     + `${needGguf ? GGUF_REPO_PAGE : REPO_PAGE}（主模型）`
     + ' + https://modelscope.cn/models/Comfy-Org/Qwen-Image-2.1（CLIP / VAE）')
   console.log('  · 视频模型是可选功能：--check 不联网、不下载；要装请单独跑 --video-models。')
+  console.log('  · VLM 也是可选项：--check 不联网、不下载；要装请加 --vlm-download。')
   process.exit(allOk ? 0 : 1)
 }
 
@@ -1363,6 +1372,51 @@ if (!CHECK_ONLY) {
   if (report.installed.length > 0) {
     console.log(`  视频模型已就位：${report.installed.map((f) => f.name).join('、')}`)
     console.log('  ⚠ 首次用视频功能前请重启一次 ComfyUI（让新权重进模型列表）。')
+  }
+}
+
+/* ②f VLM 社区原版（可选，显式 --vlm-download 才下）--------------------------------
+ * 规矩：默认不装；只走 hongruijia/Qwen3_VL_8B_Instruct_DPE_v3 社区原版；
+ *       清单运行时拉 HF tree API，size + sha256 服务器权威；多源轮询、断点续传、失败删除；
+ *       不上传本机任何文件、不执行权重、不假装插件能直接推理。
+ */
+if (!CHECK_ONLY) {
+  console.log('\n②f VLM（可选，Qwen3-VL-8B DPE v3 社区原版）…')
+  const wantVlm = has('--vlm-download') ? 'yes' : has('--no-vlm') ? 'no' : null
+  const vlmAsk = async (q) => {
+    const rl = readline.createInterface({ input: process.stdin, output: process.stdout })
+    const answer = await rl.question(q)
+    rl.close()
+    return answer
+  }
+  const vlmFetchText = (url) => {
+    const r = spawnSync('curl.exe', ['-sS', '-L', '--fail', '--max-time', '20', url], {
+      encoding: 'utf8', maxBuffer: 8 * 1024 * 1024,
+    })
+    if (r.status !== 0 || !r.stdout) throw new Error(`curl 退出码 ${r.status ?? 'null'}`)
+    return r.stdout
+  }
+  const vlmDest = (filePath) => path.join(modelsRoot, VLM_TARGET_DIR, path.basename(filePath))
+  const vlmReport = await runVlmStep({
+    want: wantVlm,
+    isTTY: Boolean(process.stdin.isTTY),
+    ask: vlmAsk,
+    log: (s) => console.log(s),
+    fetchText: vlmFetchText,
+    download: (url, dest) => downloadWithCurl(url, dest),
+    statSize: (p) => (fs.existsSync(p) ? fs.statSync(p).size : 0),
+    sha256Of,
+    resolveDest: vlmDest,
+    removeFile: (p) => fs.rmSync(p, { force: true }),
+    existsLocal: (f) => {
+      const d = vlmDest(f.path)
+      return d !== null && fs.existsSync(d) && fs.statSync(d).size === f.size
+    },
+  })
+  if (vlmReport.installed.length > 0) {
+    console.log(`  VLM 社区原版已就位：${vlmReport.installed.length} 个文件 → models/${VLM_TARGET_DIR}/`)
+    console.log(`  仓库页：${VLM_REPO_PAGE}`)
+    console.log('  ⚠ 这是 transformers 完整目录，需自备 transformers / vLLM 加载或转成 ComfyUI 文本编码器；插件不执行权重。')
   }
 }
 

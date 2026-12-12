@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 /**
  * upscale_image 透明通道保全回归（issue #4 补充观察，纯函数 / 零 ffmpeg / 零网络）。
+ * ⚠ 本文件的集成契约段是**源码形态护栏**，不是行为验证；真正的 argv 传参行为
+ *   由 test-upscale-exec-argv.mjs 与 test-ffmpeg-real.mjs 真跑锁定。
  *  ① imageHasAlpha：PNG IHDR colorType / WebP VP8X·VP8L flag / 非透明格式
  *  ② 合成纯色底 argv：color 源 + scale2ref + overlay，不写死宽高
  *  ③ 贴回 alpha argv：alphaextract + scale2ref + alphamerge，不乘 RGB（无暗边）

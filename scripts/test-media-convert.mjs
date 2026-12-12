@@ -347,8 +347,31 @@ console.log('=== 6. 执行器：探测如实、enabled 关闭、argv 替换 ==='
   ok('enabled:false 不执行', await (async () => (await disabled.runCommand(['ffmpeg', '-i', 'a'])).ok === false)())
   ok('非法 command 直接拒绝',
     await (async () => (await exec.runCommand(null)).ok === false && (await exec.runCommand(['ffmpeg'])).ok === false)())
-  ok('★ 默认 runner 透传 timeoutMs（2026-11-18 审计：animation-kit 5min / media-fx 30min 曾被静默截成 180s）',
-    read('lib/media-exec.js').includes('Number(opts?.timeoutMs) || MEDIA_EXEC_TIMEOUT_MS'))
+  // ★ 不再靠读源码字符串判 timeout（源码留字符串但执行路径改成 {} 也会绿）。
+  //   真调 runCommand 并让 fake runner 记录第三参，断言走到真实执行路径的值。
+  const seenOpts = []
+  const recorder = createMediaExec({
+    run: async (cmd, args, opts) => {
+      if (args?.[0] === '-version') return { stdout: 'ffmpeg version n/a' }
+      seenOpts.push(opts); return { stdout: '' }
+    },
+    now: () => 4000, log: () => {},
+  })
+  await recorder.runCommand(['ffmpeg', '-i', 'a.png', 'o.webp'], { timeoutMs: 600000 })
+  ok('★ 真实执行路径透传 timeoutMs=600000（不是读源码自证）',
+    seenOpts.length === 1 && seenOpts[0]?.timeoutMs === 600000,
+    JSON.stringify(seenOpts))
+  const seenDefault = []
+  const recorder2 = createMediaExec({
+    run: async (cmd, args, opts) => {
+      if (args?.[0] === '-version') return { stdout: 'ffmpeg version n/a' }
+      seenDefault.push(opts); return { stdout: '' }
+    },
+    now: () => 5000, log: () => {},
+  })
+  await recorder2.runCommand(['ffmpeg', '-i', 'a.png', 'o.webp'])
+  ok('★ 不传时落到默认 180000ms', seenDefault.length === 1 && seenDefault[0]?.timeoutMs === 180000,
+    JSON.stringify(seenDefault))
 }
 
 console.log('=== 7. 端点：围栏 / 能力如实 / 预设读写 ===')

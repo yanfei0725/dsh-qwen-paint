@@ -12,7 +12,9 @@ import os from 'node:os'
 import path from 'node:path'
 import zlib from 'node:zlib'
 import { spawnSync } from 'node:child_process'
-import { buildUpscaleFlattenArgs, buildUpscaleAlphaArgs, buildCutoutArgs } from '../lib/media-fx.js'
+import { buildUpscaleFlattenArgs, buildUpscaleAlphaArgs, buildCutoutArgs, runArgv } from '../lib/media-fx.js'
+import { execFile } from 'node:child_process'
+import { promisify } from 'node:util'
 
 const which = (name) => {
   const r = spawnSync(process.platform === 'win32' ? 'where' : 'which', [name], { encoding: 'utf8' })
@@ -28,7 +30,12 @@ const ok = (name, cond, extra = '') => {
   if (cond) { pass += 1; console.log(`  ✓ ${name}`) } else { fail += 1; console.log(`  ✗ ${name}${extra ? ` — ${extra}` : ''}`) }
 }
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-ffreal-'))
-const run = (argv) => spawnSync(argv[0], argv.slice(1), { encoding: 'utf8', timeout: 120000 })
+// ★ 走生产同款 runArgv：不再在测试里复刻 argv 拆分（issue #7 的翻车根因）
+const execAsync = promisify(execFile)
+const run = async (argv) => {
+  try { await runArgv(execAsync, argv, 120000); return { status: 0, stderr: '' } }
+  catch (e) { return { status: e?.code ?? -1, stderr: String(e?.stderr ?? e?.message ?? e) } }
+}
 const pixfmt = (f) => spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=pix_fmt', '-of', 'default=nw=1:nk=1', f], { encoding: 'utf8' }).stdout.trim()
 const dims = (f) => spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=width,height', '-of', 'csv=p=0:s=x', f], { encoding: 'utf8' }).stdout.trim()
 
@@ -53,7 +60,7 @@ fs.writeFileSync(mask, pngRGBA(W, H, (x, y) => x < 32 ? [255, 255, 255, 255] : [
 
 console.log('① flatten 合成底（真跑 ffmpeg）')
 const flat = path.join(TMP, 'flat.png')
-const rFlat = run(buildUpscaleFlattenArgs(trans, flat))
+const rFlat = await run(buildUpscaleFlattenArgs(trans, flat))
 ok('flatten exit=0', rFlat.status === 0, rFlat.stderr.slice(-200))
 ok('flatten 产物存在且非空', fs.existsSync(flat) && fs.statSync(flat).size > 100)
 ok('flatten 产物 rgba（不透明白底）', pixfmt(flat) === 'rgba', pixfmt(flat))
@@ -62,7 +69,7 @@ ok('flatten 滤镜链不含废弃 scale2ref', !buildUpscaleFlattenArgs(trans, fl
 
 console.log('② 贴回 alpha（真跑 ffmpeg）')
 const re = path.join(TMP, 'reattach.png')
-const rRe = run(buildUpscaleAlphaArgs(trans, flat, re))
+const rRe = await run(buildUpscaleAlphaArgs(trans, flat, re))
 ok('贴回 alpha exit=0', rRe.status === 0, rRe.stderr.slice(-200))
 ok('贴回产物 rgba', pixfmt(re) === 'rgba', pixfmt(re))
 ok('贴回尺寸一致', dims(re) === `${W}x${H}`, dims(re))
@@ -70,7 +77,7 @@ ok('贴回滤镜链不含废弃 scale2ref', !buildUpscaleAlphaArgs(trans, flat, 
 
 console.log('③ cutout 带 mask（真跑 ffmpeg，issue #6）')
 const cut = path.join(TMP, 'cut.png')
-const rCut = run(buildCutoutArgs(trans, cut, { mask, key_color: 'red', similarity: 0.2, blend: 0.05, codec: 'png' }))
+const rCut = await run(buildCutoutArgs(trans, cut, { mask, key_color: 'red', similarity: 0.2, blend: 0.05, codec: 'png' }))
 ok('cutout 带 mask exit=0', rCut.status === 0, rCut.stderr.slice(-200))
 ok('cutout 产物存在且非空', fs.existsSync(cut) && fs.statSync(cut).size > 100)
 ok('cutout 产物 rgba', pixfmt(cut) === 'rgba', pixfmt(cut))
@@ -80,7 +87,7 @@ ok('cutout 不再有 alphamerge=inputs', !buildCutoutArgs(trans, cut, { mask }).
 
 console.log('④ cutout 无 mask 分支不变')
 const cutNo = path.join(TMP, 'cut-no.png')
-const rNo = run(buildCutoutArgs(trans, cutNo, { key_color: 'red', codec: 'png' }))
+const rNo = await run(buildCutoutArgs(trans, cutNo, { key_color: 'red', codec: 'png' }))
 ok('无 mask exit=0', rNo.status === 0, rNo.stderr.slice(-200))
 ok('无 mask 用 -vf 单路链', buildCutoutArgs(trans, cutNo).includes('-vf') && !buildCutoutArgs(trans, cutNo).includes('-filter_complex'))
 
